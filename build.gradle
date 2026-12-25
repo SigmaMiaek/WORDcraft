@@ -124,7 +124,8 @@ tasks.register('verifyDistribution') {
         ['LICENSE', 'assets/wordcraft/icon.png', 'META-INF/THIRD_PARTY.md',
          'META-INF/wordcraft-licenses/LGPL-3.0.txt', 'pl/wordcraft/client/WordcraftClient.class',
          'pl/wordcraft/core/BulkDownloader.class', 'pl/wordcraft/download/OfficialHttp.class',
-         'pl/wordcraft/media/MediaPlayer.class'].each { name ->
+         'assets/wordcraft/ele10/pl_pl.tsv', 'pl/wordcraft/core/Ele10Exam.class',
+         'pl/wordcraft/client/Ele10Screen.class', 'pl/wordcraft/media/MediaPlayer.class'].each { name ->
             if (!entries.containsKey(name)) throw new GradleException("Missing distribution member: ${name}")
         }
         if (metadata.jars.size() != 11) throw new GradleException('Expected 11 embedded media libraries.')

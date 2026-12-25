@@ -32,8 +32,8 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.KeyMapping.Category;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -46,6 +46,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import pl.wordcraft.core.ActivePlayScheduler;
 import pl.wordcraft.core.BulkTransfers;
+import pl.wordcraft.core.Ele10Exam;
 import pl.wordcraft.core.ExamSession;
 import pl.wordcraft.core.LearningStats;
 import pl.wordcraft.core.MediaAsset;
@@ -53,7 +54,9 @@ import pl.wordcraft.core.PracticeSession;
 import pl.wordcraft.core.ProgressStore;
 import pl.wordcraft.core.WeightedQuestionPicker;
 import pl.wordcraft.core.WordcraftConfig;
+import pl.wordcraft.core.WordcraftConfig.Subject;
 import pl.wordcraft.data.BankImporter;
+import pl.wordcraft.data.Ele10Bank;
 import pl.wordcraft.data.Question;
 import pl.wordcraft.download.OfficialRepository;
 
@@ -74,6 +77,7 @@ public final class WordcraftClient implements ClientModInitializer {
     private final ConcurrentMap<String, CompletableFuture<Path>> mediaRequests = new ConcurrentHashMap<>();
     private final ActivePlayScheduler scheduler = new ActivePlayScheduler();
     private final WeightedQuestionPicker picker = new WeightedQuestionPicker();
+    private final WeightedQuestionPicker elePicker = new WeightedQuestionPicker();
     private final Random random = new Random();
     private Path directory;
     private ProgressStore store;
@@ -85,6 +89,8 @@ public final class WordcraftClient implements ClientModInitializer {
     private OfficialRepository repository;
     private List<Question> questions = List.of();
     private List<Question> usable = List.of();
+    private List<Question> eleQuestions = List.of();
+    private String eleWarning = "";
     private Map<String, Path> media = Map.of();
     private WordcraftClient.Source source = new WordcraftClient.Source("", "");
     private List<String> audit = List.of();
@@ -120,9 +126,9 @@ public final class WordcraftClient implements ClientModInitializer {
         ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> {
             this.shuttingDown = true;
             this.downloads.shutdownNow();
-            if (mc.gui.screen() instanceof QuestionScreen q) {
+            if (mc.gui.screen() instanceof StudyScreen q) {
                 q.recordAbortedOnExit();
-                q.stopMedia();
+                if (q instanceof QuestionScreen driving) driving.stopMedia();
             }
 
             this.io.execute(() -> {
@@ -144,6 +150,12 @@ public final class WordcraftClient implements ClientModInitializer {
         });
         this.io.execute(() -> {
             String warning = "";
+            try {
+                this.eleQuestions = Ele10Bank.load();
+            } catch (IOException ex) {
+                LOG.error("Loading bundled ELE.10 exercises", ex);
+                this.eleWarning = ex.getMessage();
+            }
 
             try {
                 this.store.load();
@@ -167,21 +179,46 @@ public final class WordcraftClient implements ClientModInitializer {
             Minecraft.getInstance().execute(() -> {
                 this.initialized = true;
                 this.status = finalWarning.isBlank() ? "Przygotowuję oficjalną bazę pytań…" : finalWarning;
-                if (this.source.setupVersion() > 0 && !this.source.automatic() && !this.source.excel().isBlank()) {
-                    this.importBank(this.source.excel(), this.source.mediaDirectory());
-                } else {
-                    this.prepareAutomatic(false);
-                }
+                if (!isEle10()) loadDrivingBank();
             });
         });
         BulkMediaFeature.initialize(this);
+    }
+
+    private void loadDrivingBank() {
+        if (source.setupVersion() > 0 && !source.automatic() && !source.excel().isBlank()) {
+            importBank(source.excel(), source.mediaDirectory());
+        } else {
+            prepareAutomatic(false);
+        }
+    }
+
+    public boolean isEle10() {
+        return store != null && config().subject == Subject.ELE10;
+    }
+
+    public void selectSubject(Subject subject) {
+        if (!initialized || subject == config().subject) return;
+        config().subject = Objects.requireNonNull(subject);
+        delayedPractice = null;
+        scheduler.reset(System.nanoTime());
+        save();
+        if (!isEle10() && usable.isEmpty() && !importing) loadDrivingBank();
+    }
+
+    public Ele10Bank.Topic practiceTopic() { return config().ele10Topic; }
+
+    public void selectPracticeTopic(Ele10Bank.Topic topic) {
+        config().ele10Topic = topic;
+        delayedPractice = null;
+        save();
     }
 
     private void tick(Minecraft mc) {
         long now = System.nanoTime();
 
         while (this.settingsKey.consumeClick()) {
-            if (this.initialized && !(mc.gui.screen() instanceof QuestionScreen) && !(mc.gui.screen() instanceof ExamPreparationScreen)) {
+            if (this.initialized && !(mc.gui.screen() instanceof WordcraftScreen)) {
                 this.openSettings(mc.gui.screen());
             }
         }
@@ -201,7 +238,7 @@ public final class WordcraftClient implements ClientModInitializer {
                 && !mc.isPaused()
                 && mc.isWindowActive();
             this.updateThreats(mc, now);
-            if (mc.level != null && mc.gui.screen() instanceof QuestionScreen q && q.isAutomaticPractice() && this.unsafeEnvironment(mc, now)) {
+            if (mc.level != null && mc.gui.screen() instanceof StudyScreen q && q.isAutomaticPractice() && this.unsafeEnvironment(mc, now)) {
                 PracticeSession session = q.practiceSession();
                 this.delayedPractice = session == null || !q.unanswered() && !session.advance() ? null : session;
                 q.deferForSafety();
@@ -215,10 +252,10 @@ public final class WordcraftClient implements ClientModInitializer {
             if (safe && this.delayedPractice != null && this.store.config().enabled && this.store.config().mode == WordcraftConfig.Mode.FREE) {
                 PracticeSession session = this.delayedPractice;
                 this.delayedPractice = null;
-                mc.gui.setScreen(QuestionScreen.automatic(this, null, session));
+                mc.gui.setScreen(StudyScreen.automatic(this, null, session));
                 this.scheduler.reset(now);
             } else if (this.scheduler
-                .tick(now, world, safe && !this.usable.isEmpty() && this.store.config().mode == WordcraftConfig.Mode.FREE, this.store.config())) {
+                .tick(now, world, safe && !usable().isEmpty() && this.store.config().mode == WordcraftConfig.Mode.FREE, this.store.config())) {
                 this.requestQuestion(null, true, false);
             }
         }
@@ -261,19 +298,26 @@ public final class WordcraftClient implements ClientModInitializer {
     }
 
     public void requestQuestion(Screen parent, boolean automatic, boolean reviewOnly) {
-        List<Question> pool = reviewOnly ? this.usable.stream().filter(q -> this.stats().reviewIds().contains(q.id())).toList() : this.usable;
+        List<Question> pool = usable();
+        if (reviewOnly) {
+            var ids = stats().reviewIds();
+            pool = pool.stream().filter(q -> ids.contains(q.id())).toList();
+        } else if (isEle10() && practiceTopic() != null) {
+            pool = pool.stream().filter(q -> q.topic() == practiceTopic()).toList();
+        }
+        WeightedQuestionPicker activePicker = isEle10() ? elePicker : picker;
         if (automatic && !pool.isEmpty()) {
-            PracticeSession session = PracticeSession.create(pool, this.picker, this.stats(), this.random);
+            PracticeSession session = PracticeSession.create(pool, activePicker, this.stats(), this.random);
             this.scheduler.reset(System.nanoTime());
-            Minecraft.getInstance().gui.setScreen(QuestionScreen.automatic(this, parent, session));
+            Minecraft.getInstance().gui.setScreen(StudyScreen.automatic(this, parent, session));
         } else {
-            Optional<Question> chosen = this.picker.pick(pool, this.stats(), this.random);
+            Optional<Question> chosen = activePicker.pick(pool, this.stats(), this.random);
             if (chosen.isEmpty()) {
                 this.message(
                     parent,
                     reviewOnly
                         ? "Brak dostępnych pytań na liście powtórek."
-                        : (
+                        : isEle10() ? status() : (
                             this.importing
                                 ? "Przygotowuję bazę. Poczekaj chwilę — postęp zobaczysz w ustawieniach WORDcraft."
                                 : "Baza nie jest jeszcze gotowa. W ustawieniach WORDcraft wybierz przygotowanie automatyczne."
@@ -281,13 +325,18 @@ public final class WordcraftClient implements ClientModInitializer {
                 );
             } else {
                 this.scheduler.reset(System.nanoTime());
-                Minecraft.getInstance().gui.setScreen(QuestionScreen.practice(this, parent, chosen.get(), automatic));
+                Minecraft.getInstance().gui.setScreen(StudyScreen.practice(this, parent, chosen.get(), reviewOnly));
             }
         }
     }
 
     public void startExam(Screen parent) {
         try {
+            if (isEle10()) {
+                Ele10Exam exam = new Ele10Exam(eleQuestions, random, System.nanoTime());
+                Minecraft.getInstance().gui.setScreen(Ele10Screen.exam(this, parent, exam));
+                return;
+            }
             ExamSession session = ExamSession.create(this.usable, this.random, System.nanoTime());
             Minecraft.getInstance().gui.setScreen(new ExamPreparationScreen(this, parent, session));
         } catch (IllegalArgumentException ex) {
@@ -361,7 +410,7 @@ public final class WordcraftClient implements ClientModInitializer {
 
                     Files.write(this.directory.resolve("import-report.txt"), report, StandardCharsets.UTF_8);
                     Minecraft.getInstance().execute(() -> {
-                        this.delayedPractice = null;
+                        if (!isEle10()) this.delayedPractice = null;
                         this.source = requested;
                         this.questions = result.questions();
                         this.usable = available;
@@ -417,7 +466,7 @@ public final class WordcraftClient implements ClientModInitializer {
                             this.usable = available;
                             this.media = bank.media();
                             this.audit = List.copyOf(report);
-                            this.delayedPractice = null;
+                            if (!isEle10()) this.delayedPractice = null;
                             this.importing = false;
                             this.downloadStatus = "";
                             this.status = "Baza gotowa: " + this.usable.size() + " pytań · materiały pobierają się same";
@@ -476,6 +525,7 @@ public final class WordcraftClient implements ClientModInitializer {
     }
 
     public String status() {
+        if (isEle10()) return eleWarning.isBlank() ? "Autorskie pytania z wyjaśnieniami · 7 działów" : eleWarning;
         return this.importing && !this.downloadStatus.isBlank() ? this.downloadStatus : this.status;
     }
 
@@ -492,11 +542,11 @@ public final class WordcraftClient implements ClientModInitializer {
     }
 
     public Optional<Question> questionById(String id) {
-        return this.questions.stream().filter(q -> q.id().equals(id)).findFirst();
+        return (isEle10() ? eleQuestions : questions).stream().filter(q -> q.id().equals(id)).findFirst();
     }
 
     public List<Question> usable() {
-        return this.usable;
+        return isEle10() ? eleQuestions : usable;
     }
 
     public CompletableFuture<Path> prepareMedia(Question var1) {

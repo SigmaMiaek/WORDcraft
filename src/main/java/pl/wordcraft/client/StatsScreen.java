@@ -27,7 +27,7 @@ final class StatsScreen extends WordcraftScreen {
     private List<StatsScreen.Row> rows = List.of();
 
     StatsScreen(WordcraftClient app, Screen parent) {
-        super("WORDcraft · Postępy", parent);
+        super(app.isEle10() ? "ELE.10 · Postępy" : "WORDcraft · Postępy", parent);
         this.app = app;
     }
 
@@ -194,8 +194,8 @@ final class StatsScreen extends WordcraftScreen {
                     .gui
                     .setScreen(
                         row.answer() == null
-                            ? QuestionScreen.practice(this.app, this, question.get(), false)
-                            : QuestionScreen.review(this.app, this, question.get(), row.answer())
+                            ? StudyScreen.practice(this.app, this, question.get(), false)
+                            : StudyScreen.review(this.app, this, question.get(), row.answer())
                     );
             } else {
                 this.app.message(this, "To pytanie lub jego multimedia nie są dostępne w bieżącym imporcie.");
@@ -208,10 +208,8 @@ final class StatsScreen extends WordcraftScreen {
             return "brak";
         } else if (question == null) {
             return "nr " + (index + 1);
-        } else if (question != null && question.basic()) {
-            return index == 0 ? "TAK" : "NIE";
         } else {
-            return index < 3 ? Character.toString((char)(65 + index)) : Integer.toString(index + 1);
+            return question.answerLabel(index);
         }
     }
 

@@ -6,6 +6,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.item.Items;
 import pl.wordcraft.core.ExamSession;
+import pl.wordcraft.core.Ele10Exam;
 
 final class ExamResultsScreen extends WordcraftScreen {
     private final WordcraftClient app;
@@ -16,7 +17,7 @@ final class ExamResultsScreen extends WordcraftScreen {
     private final int notPresented;
 
     ExamResultsScreen(WordcraftClient app, Screen parent, ExamSession.Result result, String mediaError) {
-        super("WORDcraft · Wynik egzaminu", parent);
+        super(app.isEle10() ? "ELE.10 · Wynik części pisemnej" : "WORDcraft · Wynik egzaminu", parent);
         this.app = app;
         this.result = result;
         this.mediaError = mediaError == null ? "" : mediaError;
@@ -78,7 +79,7 @@ final class ExamResultsScreen extends WordcraftScreen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
-        this.backdrop(g, "Wynik zapisany · przeglądanie odpowiedzi nie zmienia postępów");
+        this.backdrop(g, "Wynik zapisany · podgląd nie zmienia postępów");
         int area = Math.min(500, this.width - 24);
         int left = (this.width - area) / 2;
         int top = this.contentTop();
@@ -88,9 +89,11 @@ final class ExamResultsScreen extends WordcraftScreen {
         this.itemIcon(g, this.result.passed() ? Items.EMERALD : (this.result.aborted() ? Items.CLOCK : Items.REDSTONE), left + 11, top + 11);
         String state = this.result.aborted() ? "Egzamin przerwany" : (this.result.passed() ? "Egzamin zaliczony" : "Egzamin niezaliczony");
         g.text(this.font, state, left + 34, top + 10, accent, false);
-        g.text(this.font, this.result.score() + " / " + this.result.maxScore() + " pkt · próg 68 pkt", left + 34, top + 25, -1182209, false);
+        String percentage = app.isEle10() ? String.format(Locale.forLanguageTag("pl-PL"), " (%.1f%%)", 100.0 * result.score() / result.maxScore()) : "";
+        int pass = app.isEle10() ? Ele10Exam.PASS : ExamSession.PASS_SCORE;
+        g.text(this.font, result.score() + " / " + result.maxScore() + " pkt" + percentage + " · próg " + pass + " pkt", left + 34, top + 25, TEXT, false);
         String note = this.notPresented > 0
-            ? "Nieprzedstawione pytania: " + this.notPresented + " (poza listą błędów)"
+            ? (app.isEle10() ? "Pominięte pytania: " : "Nieprzedstawione pytania: ") + this.notPresented + " (poza listą błędów)"
             : "Możesz teraz sprawdzić odpowiedzi i ich wyjaśnienia.";
         g.text(this.font, this.font.plainSubstrByWidth(note, area - 24), left + 12, top + 42, -5653041, false);
         int tileWidth = (area - 8) / 3;

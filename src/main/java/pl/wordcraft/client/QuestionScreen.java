@@ -11,7 +11,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.FormattedCharSequence;
 import pl.wordcraft.core.ExamMediaPlan;
 import pl.wordcraft.core.ExamSession;
 import pl.wordcraft.core.MediaFallback;
@@ -20,7 +19,7 @@ import pl.wordcraft.data.Question;
 import pl.wordcraft.data.QuestionExplanations;
 import pl.wordcraft.media.MediaPlayer;
 
-public final class QuestionScreen extends WordcraftScreen {
+public final class QuestionScreen extends WordcraftScreen implements StudyScreen {
     private final WordcraftClient app;
     private final ExamSession exam;
     private final boolean automatic;
@@ -646,24 +645,6 @@ public final class QuestionScreen extends WordcraftScreen {
 
         this.contentHeight = 0;
         this.scroll = 0;
-    }
-
-    private void scaledParagraph(GuiGraphicsExtractor g, String text, int x, int y, int w, float scale, int color) {
-        List<FormattedCharSequence> lines = this.font.split(Component.literal(text), Math.max(1, (int)Math.floor(w / scale)));
-        g.pose().pushMatrix();
-
-        try {
-            g.pose().translate(x, y);
-            g.pose().scale(scale, scale);
-            int lineY = 0;
-
-            for (FormattedCharSequence line : lines) {
-                g.text(this.font, line, 0, lineY, color, false);
-                lineY += 9 + 1;
-            }
-        } finally {
-            g.pose().popMatrix();
-        }
     }
 
     @Override

@@ -1,5 +1,6 @@
 package pl.wordcraft.client;
 
+import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -73,6 +74,8 @@ abstract class WordcraftScreen extends Screen {
             path = "item/chest_minecart";
         } else if (item == Items.SHIELD) {
             path = "item/iron_chestplate";
+        } else if (item == Items.SUNFLOWER) {
+            path = "block/sunflower_front";
         } else {
             path = "item/" + BuiltInRegistries.ITEM.getKey(item).getPath();
         }
@@ -111,6 +114,24 @@ abstract class WordcraftScreen extends Screen {
         }
 
         return y;
+    }
+
+    protected void scaledParagraph(GuiGraphicsExtractor g, String text, int x, int y, int w, float scale, int color) {
+        List<FormattedCharSequence> lines = this.font.split(Component.literal(text), Math.max(1, (int)Math.floor(w / scale)));
+        g.pose().pushMatrix();
+
+        try {
+            g.pose().translate(x, y);
+            g.pose().scale(scale, scale);
+            int lineY = 0;
+
+            for (FormattedCharSequence line : lines) {
+                g.text(this.font, line, 0, lineY, color, false);
+                lineY += 9 + 1;
+            }
+        } finally {
+            g.pose().popMatrix();
+        }
     }
 
     protected void scrollControls(int bottom) {
@@ -204,7 +225,7 @@ abstract class WordcraftScreen extends Screen {
             }
 
             int start = x + 5;
-            int remaining = w - 10;
+            int remaining = w < 46 ? w - 6 : w - 10;
             if (this.icon != null && w >= 95) {
                 WordcraftScreen.drawItemIcon(g, this.icon, x + 5, y + 2);
                 start = x + 25;

@@ -6,118 +6,187 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Items;
-import pl.wordcraft.client.ExamIntroScreen;
-import pl.wordcraft.client.ManualImportScreen;
-import pl.wordcraft.client.StatsScreen;
-import pl.wordcraft.client.TextScreen;
-import pl.wordcraft.client.WordcraftClient;
-import pl.wordcraft.client.WordcraftScreen;
 import pl.wordcraft.core.WordcraftConfig;
+import pl.wordcraft.core.WordcraftConfig.Subject;
 
-final class SettingsScreen
-extends WordcraftScreen {
+final class SettingsScreen extends WordcraftScreen {
     private final WordcraftClient app;
     private Button automaticButton;
-    private boolean preferences;
     private Button manualImport;
     private Button bulkButton;
+    private boolean preferences;
+    private boolean loaded;
 
     SettingsScreen(WordcraftClient app, Screen parent) {
-        super("WORDcraft \u00b7 Nauka jazdy", parent);
+        super("WORDcraft · Nauka", parent);
         this.app = app;
     }
 
-    protected void init() {
-        this.manualImport = null;
-        int area = Math.min(520, this.width - 24);
-        int left = (this.width - area) / 2;
-        int half = (area - 6) / 2;
-        if (this.preferences) {
-            this.themedButton("Mod: " + (this.app.config().enabled ? "w\u0142\u0105czony" : "wy\u0142\u0105czony"), left + 7, 62, half - 7, () -> {
-                this.app.config().enabled = !this.app.config().enabled;
-                this.app.save();
-                this.rebuildWidgets();
-            }, this.app.config().enabled ? WordcraftScreen.Tone.PRIMARY : WordcraftScreen.Tone.QUIET, Items.LEVER);
-            this.themedButton("Co " + this.app.config().intervalMinutes + " min", left + half + 6, 62, half - 7, () -> {
-                this.app.config().cycleInterval();
-                this.app.save();
-                this.rebuildWidgets();
-            }, WordcraftScreen.Tone.SECONDARY, Items.CLOCK);
-            this.themedButton("Tryb: " + (this.app.config().mode == WordcraftConfig.Mode.FREE ? "swobodny" : "egzaminacyjny"), left + 7, 86, half - 7, () -> {
-                this.app.config().mode = this.app.config().mode == WordcraftConfig.Mode.FREE ? WordcraftConfig.Mode.EXAM : WordcraftConfig.Mode.FREE;
-                this.app.save();
-                this.rebuildWidgets();
-            }, WordcraftScreen.Tone.QUIET);
-            this.themedButton("Ochrona walki: " + (this.app.config().suppressCombat ? "TAK" : "NIE"), left + half + 6, 86, half - 7, () -> {
-                this.app.config().suppressCombat = !this.app.config().suppressCombat;
-                this.app.save();
-                this.rebuildWidgets();
-            }, WordcraftScreen.Tone.QUIET);
-            this.automaticButton = this.themedButton(this.automaticLabel(), left + 7, 133, area - 14, this.app::prepareAutomatic, WordcraftScreen.Tone.SECONDARY, Items.COMPASS);
-            this.themedButton("Raport bazy", left + 7, 157, half - 7, () -> this.minecraft.gui.setScreen((Screen)new TextScreen("WORDcraft \u00b7 Baza pyta\u0144", this.app.audit().isEmpty() ? List.of(this.app.status()) : this.app.audit(), (Screen)this)), WordcraftScreen.Tone.QUIET, Items.PAPER);
-            this.manualImport = this.themedButton("Import z plik\u00f3w\u2026", left + half + 6, 157, half - 7, () -> this.minecraft.gui.setScreen((Screen)new ManualImportScreen(this.app, (Screen)this)), WordcraftScreen.Tone.QUIET, Items.CHEST);
-            this.button("Wr\u00f3\u0107", this.width / 2 - 60, this.height - 26, 120, () -> {
-                this.preferences = false;
-                this.rebuildWidgets();
-            });
-        } else {
-            this.themedButton("Pytanie r\u0119cznie", left, 108, half, () -> this.app.requestQuestion(this, false, false), WordcraftScreen.Tone.PRIMARY, Items.BOOK);
-            this.themedButton("Statystyki i powt\u00f3rki", left + half + 6, 108, area - half - 6, () -> this.minecraft.gui.setScreen((Screen)new StatsScreen(this.app, (Screen)this)), WordcraftScreen.Tone.SECONDARY, Items.EXPERIENCE_BOTTLE);
-            this.themedButton("Rozpocznij pr\u00f3bny egzamin", left, 132, area, () -> this.minecraft.gui.setScreen((Screen)new ExamIntroScreen(this.app, (Screen)this)), WordcraftScreen.Tone.AMBER, Items.GOLD_INGOT);
-            this.automaticButton = this.themedButton(this.automaticLabel(), left, 167, half, this.app::prepareAutomatic, WordcraftScreen.Tone.QUIET);
-            this.themedButton("Ustawienia nauki", left + half + 6, 167, area - half - 6, () -> {
-                this.preferences = true;
-                this.rebuildWidgets();
-            }, WordcraftScreen.Tone.QUIET, Items.REDSTONE_TORCH);
-            this.themedButton("Gotowe", this.width / 2 - 60, this.height - 26, 120, this::onClose, WordcraftScreen.Tone.PRIMARY);
-        }
-        this.addBulkControls();
-        this.tick();
+    private int top() {
+        return Math.max(44, (height - 150) / 2);
     }
 
-    private void addBulkControls() {
-        int area = Math.min(520, this.width - 24);
-        int left = (this.width - area) / 2;
+    @Override
+    protected void init() {
+        automaticButton = manualImport = bulkButton = null;
+        loaded = app.ready();
+        int area = Math.min(520, width - 24);
+        int left = (width - area) / 2;
         int half = (area - 6) / 2;
-        this.bulkButton = this.themedButton("Materiały (eksperymentalne)", left, 191, half,
-                () -> this.minecraft.gui.setScreen(new BulkDownloadScreen(this.app, this)), WordcraftScreen.Tone.AMBER);
-        this.themedButton("Folder materiałów", left + half + 6, 191, area - half - 6,
-                () -> BulkMediaFeature.openFolder(this.app, this), WordcraftScreen.Tone.QUIET, Items.CHEST);
+        int right = left + half + 6;
+        int y = top();
+        if (loaded && preferences) {
+            addPreferences(left, right, y, area, half);
+        } else if (loaded) {
+            boolean ele = app.isEle10();
+            themedButton("Prawo jazdy B", left, y, half, () -> choose(Subject.DRIVING_B),
+                    ele ? Tone.QUIET : Tone.SELECTED, Items.BOOK);
+            themedButton("ELE.10 · OZE", right, y, half, () -> choose(Subject.ELE10),
+                    ele ? Tone.SELECTED : Tone.QUIET, Items.SUNFLOWER);
+            themedButton("Pytanie ręcznie", left, y + 65, half, () -> app.requestQuestion(this, false, false),
+                    Tone.PRIMARY, Items.BOOK).active = !ele || !app.usable().isEmpty();
+            themedButton("Statystyki i powtórki", right, y + 65, half,
+                    () -> minecraft.gui.setScreen(new StatsScreen(app, this)), Tone.SECONDARY, Items.EXPERIENCE_BOTTLE);
+            themedButton(ele ? "Próbny egzamin ELE.10" : "Rozpocznij próbny egzamin", left, y + 89, area,
+                    () -> minecraft.gui.setScreen(new ExamIntroScreen(app, this)), Tone.AMBER, Items.GOLD_INGOT);
+            if (ele) {
+                themedButton("Wybierz dział", left, y + 113, half,
+                        () -> minecraft.gui.setScreen(new Ele10TopicsScreen(app, this)), Tone.SECONDARY, Items.PAPER);
+                themedButton("Jak działa ELE.10?", left, y + 137, area, this::aboutEle10, Tone.QUIET);
+            } else {
+                automaticButton = themedButton(automaticLabel(), left, y + 113, half, app::prepareAutomatic, Tone.QUIET);
+                addBulkControls(left, right, y + 137, half);
+            }
+            themedButton("Ustawienia nauki", right, y + 113, half, () -> {
+                preferences = true;
+                rebuildWidgets();
+            }, Tone.QUIET, Items.REDSTONE_TORCH);
+        }
+        themedButton(preferences ? "Wróć" : "Gotowe", width / 2 - 60, height - 26, 120,
+                this::onClose, preferences ? Tone.QUIET : Tone.PRIMARY);
+        tick();
+    }
+
+    private void choose(Subject subject) {
+        if (app.config().subject == subject) return;
+        app.selectSubject(subject);
+        rebuildWidgets();
+    }
+
+    private void addPreferences(int left, int right, int y, int area, int half) {
+        WordcraftConfig config = app.config();
+        themedButton("Mod: " + (config.enabled ? "włączony" : "wyłączony"), left + 7, y + 17, half - 7, () -> {
+            config.enabled = !config.enabled;
+            app.save();
+            rebuildWidgets();
+        }, config.enabled ? Tone.PRIMARY : Tone.QUIET, Items.LEVER);
+        themedButton("Co " + config.intervalMinutes + " min", right, y + 17, half - 7, () -> {
+            config.cycleInterval();
+            app.save();
+            rebuildWidgets();
+        }, Tone.SECONDARY, Items.CLOCK);
+        themedButton("Tryb: " + (config.mode == WordcraftConfig.Mode.FREE ? "swobodny" : "egzaminacyjny"), left + 7, y + 41, half - 7, () -> {
+            config.mode = config.mode == WordcraftConfig.Mode.FREE ? WordcraftConfig.Mode.EXAM : WordcraftConfig.Mode.FREE;
+            app.save();
+            rebuildWidgets();
+        }, Tone.QUIET);
+        themedButton("Ochrona walki: " + (config.suppressCombat ? "TAK" : "NIE"), right, y + 41, half - 7, () -> {
+            config.suppressCombat = !config.suppressCombat;
+            app.save();
+            rebuildWidgets();
+        }, Tone.QUIET);
+
+        if (app.isEle10()) {
+            themedButton("Wybierz dział do nauki", left + 7, y + 90, area - 14,
+                    () -> minecraft.gui.setScreen(new Ele10TopicsScreen(app, this)), Tone.SECONDARY, Items.BOOK);
+            themedButton("O pytaniach ELE.10", left + 7, y + 114, area - 14, this::aboutEle10, Tone.QUIET);
+        } else {
+            automaticButton = themedButton(automaticLabel(), left + 7, y + 90, area - 14,
+                    app::prepareAutomatic, Tone.SECONDARY, Items.COMPASS);
+            themedButton("Raport bazy", left + 7, y + 114, half - 7,
+                    () -> minecraft.gui.setScreen(new TextScreen("WORDcraft · Baza pytań",
+                            app.audit().isEmpty() ? List.of(app.status()) : app.audit(), this)), Tone.QUIET, Items.PAPER);
+            manualImport = themedButton("Import z plików…", right, y + 114, half - 7,
+                    () -> minecraft.gui.setScreen(new ManualImportScreen(app, this)), Tone.QUIET, Items.CHEST);
+            addBulkControls(left, right, y + 141, half);
+        }
+    }
+
+    private void aboutEle10() {
+        minecraft.gui.setScreen(new TextScreen("WORDcraft · ELE.10", List.of(
+            "Montaż i uruchamianie urządzeń i systemów energetyki odnawialnej",
+            "Ćwiczysz na autorskich zadaniach WORDcraft opracowanych z pomocą AI. To materiał do nauki, nie oficjalna baza ani arkusz CKE.",
+            "Pytania i wyjaśnienia są w modzie. Do nauki ELE.10 nie potrzebujesz internetu ani materiałów z kategorii B.",
+            "Wybierz dział do nauki ręcznej (J) i automatycznych serii. Po zatwierdzeniu odpowiedzi otwórz wyjaśnienie. Błędne odpowiedzi trafiają do powtórek.",
+            "Próbny egzamin obejmuje wszystkie działy. Wyniki, błędy i powtórki ELE.10 są oddzielone od kategorii B.",
+            "Zakres i format egzaminu: informator CKE dla zawodu technik urządzeń i systemów energetyki odnawialnej (311930), formuła 2019.",
+            "https://bip.cke.gov.pl/attachments/download/8620"
+        ), this));
+    }
+
+    private void addBulkControls(int left, int right, int y, int half) {
+        bulkButton = themedButton("Materiały (eksperymentalne)", left, y, half,
+                () -> minecraft.gui.setScreen(new BulkDownloadScreen(app, this)), Tone.AMBER);
+        themedButton("Folder materiałów", right, y, half,
+                () -> BulkMediaFeature.openFolder(app, this), Tone.QUIET, Items.CHEST);
     }
 
     private String automaticLabel() {
-        return this.app.importing() ? "Przygotowywanie bazy\u2026" : (this.app.source().automatic() && !this.app.usable().isEmpty() ? "Sprawd\u017a baz\u0119 automatyczn\u0105" : "Przygotuj baz\u0119 automatycznie");
+        if (width < 380 && !preferences) {
+            if (app.importing()) return "Przygotowywanie…";
+            return app.source().automatic() && !app.usable().isEmpty() ? "Sprawdź bazę" : "Przygotuj bazę";
+        }
+        if (app.importing()) return "Przygotowywanie bazy…";
+        return app.source().automatic() && !app.usable().isEmpty() ? "Sprawdź bazę automatyczną" : "Przygotuj bazę automatycznie";
     }
 
+    @Override
     public void tick() {
-        if (this.automaticButton != null) {
-            this.automaticButton.active = !this.app.importing() && this.app.ready() && !BulkMediaFeature.manager(this.app).snapshot().state().busy();
-            this.automaticButton.setMessage((Component)Component.literal((String)this.automaticLabel()));
+        if (loaded != app.ready()) {
+            rebuildWidgets();
+            return;
         }
-        boolean busy = BulkMediaFeature.manager(this.app).snapshot().state().busy();
-        if (this.manualImport != null) this.manualImport.active = !busy && !this.app.importing();
-        if (this.bulkButton != null) {
-            pl.wordcraft.core.BulkDownloader.Snapshot state = BulkMediaFeature.displaySnapshot(this.app);
-            this.bulkButton.setMessage(Component.literal(busy ? "Pobieranie " + state.ready() + "/" + state.total() : "Materiały (eksperymentalne)"));
+        if (automaticButton == null) return;
+        boolean busy = BulkMediaFeature.manager(app).snapshot().state().busy();
+        automaticButton.active = !app.importing() && !busy;
+        automaticButton.setMessage(Component.literal(automaticLabel()));
+        if (manualImport != null) manualImport.active = !busy && !app.importing();
+        if (bulkButton != null) {
+            var state = BulkMediaFeature.displaySnapshot(app);
+            String label = width < 380 ? "Materiały (eksperyment)" : "Materiały (eksperymentalne)";
+            bulkButton.setMessage(Component.literal(busy ? "Pobieranie " + state.ready() + "/" + state.total() : label));
         }
     }
 
+    @Override
+    public void onClose() {
+        if (preferences) {
+            preferences = false;
+            rebuildWidgets();
+        } else super.onClose();
+    }
+
+    @Override
     public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
-        this.backdrop(g, this.preferences ? "Dopasuj nauk\u0119 do swojego rytmu" : "Kategoria B \u00b7 oficjalne pytania \u00b7 Twoje tempo");
-        int area = Math.min(520, this.width - 24);
-        int left = (this.width - area) / 2;
-        if (this.preferences) {
-            this.card(g, left, 43, area, 69);
-            this.section(g, "NAUKA W GRZE", left + 7, 48, area - 14);
-            this.card(g, left, 116, area, 67);
-            this.section(g, "BAZA PYTA\u0143", left + 7, 120, area - 14);
+        boolean ele = loaded && app.isEle10();
+        backdrop(g, preferences ? "Ustawienia nauki" : ele ? "ELE.10 · Montaż i uruchamianie systemów OZE" : "Kategoria B · Teoria prawa jazdy");
+        int area = Math.min(520, width - 24);
+        int left = (width - area) / 2;
+        int y = top();
+        if (preferences) {
+            card(g, left, y, area, 67);
+            section(g, "NAUKA W GRZE", left + 7, y + 5, area - 14);
+            card(g, left, y + 72, area, 67);
+            section(g, ele ? "ELE.10 · ĆWICZENIA OFFLINE" : "BAZA PYTAŃ", left + 7, y + 77, area - 14);
         } else {
-            this.card(g, left, 45, area, 40);
-            this.itemIcon(g, this.app.usable().isEmpty() ? Items.COMPASS : Items.EMERALD, left + 9, 56);
-            String state = this.app.importing() ? "Przygotowywanie bazy" : (this.app.usable().isEmpty() ? "Baza wymaga przygotowania" : "Baza gotowa \u00b7 " + this.app.usable().size() + " pyta\u0144");
-            g.text(this.font, state, left + 33, 53, this.app.usable().isEmpty() ? -800132 : -9117498, false);
-            g.text(this.font, this.font.plainSubstrByWidth(this.app.status(), area - 44), left + 33, 68, -5653041, false);
-            this.section(g, "WYBIERZ, CO CHCESZ \u0106WICZY\u0106", left, 95, area);
+            card(g, left, y + 25, area, 35);
+            boolean ready = !app.usable().isEmpty();
+            itemIcon(g, ready ? Items.EMERALD : Items.COMPASS, left + 9, y + 34);
+            String state = !loaded ? "Wczytywanie…" : !ele && app.importing() ? "Przygotowywanie bazy"
+                    : !ready ? "Baza niedostępna" : (ele ? "Ćwiczenia offline" : "Baza gotowa") + " · " + app.usable().size() + " pytań";
+            String detail = ele && ready && app.practiceTopic() != null ? "Nauka · " + app.practiceTopic().label() : app.status();
+            g.text(font, state, left + 33, y + 32, ready ? MINT : AMBER, false);
+            g.text(font, font.plainSubstrByWidth(detail, area - 40), left + 33, y + 45, MUTED, false);
         }
         super.extractRenderState(g, mx, my, delta);
     }
