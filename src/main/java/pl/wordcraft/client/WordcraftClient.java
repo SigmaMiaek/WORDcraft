@@ -2,7 +2,7 @@ package pl.wordcraft.client;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.mojang.blaze3d.platform.InputConstants.Type;
+import com.mojang.blaze3d.platform.InputConstants;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -51,6 +51,7 @@ import pl.wordcraft.core.ExamSession;
 import pl.wordcraft.core.LearningStats;
 import pl.wordcraft.core.MediaAsset;
 import pl.wordcraft.core.PracticeSession;
+import pl.wordcraft.core.PreparationFailure;
 import pl.wordcraft.core.ProgressStore;
 import pl.wordcraft.core.WeightedQuestionPicker;
 import pl.wordcraft.core.WordcraftConfig;
@@ -115,8 +116,8 @@ public final class WordcraftClient implements ClientModInitializer {
             this.downloadStatus = text + percent;
         });
         Category category = Category.register(Identifier.fromNamespaceAndPath("wordcraft", "learning"));
-        this.settingsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.wordcraft.settings", Type.KEYSYM, 75, category));
-        this.questionKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.wordcraft.question", Type.KEYSYM, 74, category));
+        this.settingsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.wordcraft.settings", InputConstants.KEY_K, category));
+        this.questionKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.wordcraft.question", InputConstants.KEY_J, category));
         ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
             if (screen instanceof TitleScreen || screen instanceof PauseScreen) {
                 Screens.getWidgets(screen).add(Button.builder(Component.literal("WORDcraft"), b -> this.openSettings(screen)).bounds(8, 8, 94, 20).build());
@@ -263,7 +264,7 @@ public final class WordcraftClient implements ClientModInitializer {
 
     private void updateThreats(Minecraft mc, long now) {
         if (mc.player != null && mc.level != null) {
-            if (mc.player.hurtTime > 0 || mc.player.swinging || mc.options.keyAttack.isDown() || mc.options.keyUse.isDown()) {
+            if (mc.player.hurtTime > 0 || mc.player.isSwinging() || mc.options.keyAttack.isDown() || mc.options.keyUse.isDown()) {
                 this.unsafeUntil = now + TimeUnit.SECONDS.toNanos(10L);
             }
 
@@ -475,11 +476,13 @@ public final class WordcraftClient implements ClientModInitializer {
                     });
                 } catch (Exception ex) {
                     LOG.error("Automatic preparation failed", ex);
+                    List<String> failureReport = new ArrayList<>(PreparationFailure.report(ex, this.downloadStatus));
+                    failureReport.addAll(Math.min(2, failureReport.size()), this.repository.httpsDiagnostics());
                     Minecraft.getInstance().execute(() -> {
                         this.importing = false;
                         this.downloadStatus = "";
-                        this.status = "Nie udało się przygotować bazy. Sprawdź internet i wybierz przygotowanie automatyczne.";
-                        this.audit = List.of(this.status, Objects.toString(ex.getMessage(), ex.getClass().getSimpleName()));
+                        this.status = failureReport.getFirst();
+                        this.audit = List.copyOf(failureReport);
                     });
                 }
             });

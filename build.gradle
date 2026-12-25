@@ -33,9 +33,16 @@ dependencies {
 
 loom { clientOnlyMinecraftJar() }
 
+def modVersion = project.version.toString()
+def modFileName = "wordcraft-${modVersion}-mc${minecraft_version}"
+def expectedDependencies = [
+    minecraft: minecraft_version, java: '>=25',
+    fabricloader: '>=' + loader_version, 'fabric-api': '>=' + fabric_api_version.tokenize('+').first()
+]
+
 processResources {
-    inputs.property 'version', project.version
-    filesMatching('fabric.mod.json') { expand 'version': project.version }
+    inputs.property 'version', modVersion
+    filesMatching('fabric.mod.json') { expand 'version': modVersion }
 }
 
 java {
@@ -78,6 +85,7 @@ cleanArchive = { byte[] bytes ->
 }
 
 jar {
+    archiveFileName = "${modFileName}.jar"
     from('LICENSE')
     from('CHANGELOG.md')
     inputs.file('build.gradle')
@@ -89,13 +97,16 @@ jar {
     }
 }
 
-tasks.named('sourcesJar') { from('LICENSE') }
+tasks.named('sourcesJar') {
+    archiveFileName = "${modFileName}-sources.jar"
+    from('LICENSE')
+}
 
 tasks.register('verifyDistribution') {
     group = 'verification'
     description = 'Check the installable JAR, all native platforms and absence of unused CLI programs.'
-    dependsOn jar
-    inputs.file(tasks.jar.archiveFile)
+    def distribution = tasks.named('jar', Jar).flatMap { it.archiveFile }
+    inputs.file(distribution)
     doLast {
         def inspect
         inspect = { byte[] bytes, String prefix ->
@@ -116,12 +127,17 @@ tasks.register('verifyDistribution') {
             }
             entries
         }
-        def entries = inspect(Files.readAllBytes(tasks.jar.archiveFile.get().asFile.toPath()), '')
+        def entries = inspect(Files.readAllBytes(distribution.get().asFile.toPath()), '')
         def metadata = new JsonSlurper().parse(entries['fabric.mod.json'])
-        if (metadata.version != project.version || metadata.authors != ['Miaek']) {
+        if (metadata.id != 'wordcraft' || metadata.version != modVersion || metadata.authors != ['Miaek']) {
             throw new GradleException('Release metadata does not match the project.')
         }
+        if (expectedDependencies.any { key, value -> metadata.depends[key] != value }) {
+            throw new GradleException('Minecraft, Java, Loader or Fabric API requirements do not match this build.')
+        }
         ['LICENSE', 'assets/wordcraft/icon.png', 'META-INF/THIRD_PARTY.md',
+         'META-INF/wordcraft-certificates/certum-trusted-root-ca.pem',
+         'pl/wordcraft/client/MediaTexture.class', 'pl/wordcraft/download/OfficialCa.class',
          'META-INF/wordcraft-licenses/LGPL-3.0.txt', 'pl/wordcraft/client/WordcraftClient.class',
          'pl/wordcraft/core/BulkDownloader.class', 'pl/wordcraft/download/OfficialHttp.class',
          'assets/wordcraft/ele10/pl_pl.tsv', 'pl/wordcraft/core/Ele10Exam.class',

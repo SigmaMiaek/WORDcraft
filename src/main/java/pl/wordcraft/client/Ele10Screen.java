@@ -1,12 +1,12 @@
 package pl.wordcraft.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
 import pl.wordcraft.core.Ele10Exam;
 import pl.wordcraft.core.ExamSession;
 import pl.wordcraft.core.PracticeSession;
@@ -241,21 +241,23 @@ final class Ele10Screen extends WordcraftScreen implements StudyScreen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
-        int key = event.key(), modifiers = event.modifiers();
-        if (view == View.QUESTION && !checked && modifiers == 0) {
-            if (key >= GLFW.GLFW_KEY_A && key <= GLFW.GLFW_KEY_D) {
-                select(key - GLFW.GLFW_KEY_A);
+        int key = event.key();
+        // SDL reports lock states even when no shortcut modifier is held.
+        int shortcuts = InputConstants.MOD_CONTROL | InputConstants.MOD_ALT | InputConstants.MOD_SUPER | InputConstants.MOD_SHIFT;
+        if (view == View.QUESTION && !checked && (event.modifiers() & shortcuts) == 0) {
+            if (key >= InputConstants.KEY_A && key <= InputConstants.KEY_D) {
+                select(key - InputConstants.KEY_A);
                 return true;
             }
-            if (key >= GLFW.GLFW_KEY_1 && key <= GLFW.GLFW_KEY_4) {
-                select(key - GLFW.GLFW_KEY_1);
+            if (key >= InputConstants.KEY_1 && key <= InputConstants.KEY_4) {
+                select(key - InputConstants.KEY_1);
                 return true;
             }
-            if (exam != null && key == GLFW.GLFW_KEY_RIGHT) {
+            if (exam != null && key == InputConstants.KEY_RIGHT) {
                 next();
                 return true;
             }
-            if (exam != null && key == GLFW.GLFW_KEY_LEFT) {
+            if (exam != null && key == InputConstants.KEY_LEFT) {
                 navigate(exam.index() - 1);
                 return true;
             }
@@ -282,7 +284,7 @@ final class Ele10Screen extends WordcraftScreen implements StudyScreen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor g) {
         backdrop(g, subtitle());
         if (exam != null) {
             long seconds = exam.remainingSeconds();
@@ -329,7 +331,7 @@ final class Ele10Screen extends WordcraftScreen implements StudyScreen {
                         left + 12, y + 54, area - 24, MUTED);
             }
         }
-        super.extractRenderState(g, mx, my, delta);
+        super.extractRenderState(g);
     }
 
     private final class AnswerButton extends Button {
@@ -346,11 +348,11 @@ final class Ele10Screen extends WordcraftScreen implements StudyScreen {
         }
 
         @Override
-        protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
+        protected void extractContents(GuiGraphicsExtractor g) {
             boolean chosen = selected == index;
             boolean correct = checked && index == correctIndex();
             boolean wrong = checked && chosen && !correct;
-            int accent = correct ? MINT : wrong ? 0xFFFF8888 : chosen || isHoveredOrFocused() && active ? BLUE : BORDER;
+            int accent = correct ? MINT : wrong ? 0xFFFF8888 : chosen || isHighlighted() && active ? BLUE : BORDER;
             int fill = correct ? 0xFF173B35 : wrong ? 0xFF482936 : chosen ? 0xFF204465 : PANEL;
             int x = getX(), y = getY(), h = getHeight(), w = getWidth();
             g.fill(x, y, x + w, y + h, fill);
@@ -361,7 +363,7 @@ final class Ele10Screen extends WordcraftScreen implements StudyScreen {
             int linesHeight = (int)Math.ceil(position.lines() * 10 * position.scale());
             scaledParagraph(g, question.answers().get(index), x + 24, y + (h - linesHeight) / 2,
                     w - 30, position.scale(), correct || wrong ? accent : TEXT);
-            if (!layout.fullTextFits() && isHoveredOrFocused()) g.setTooltipForNextFrame(font, getMessage(), mx, my);
+            if (!layout.fullTextFits() && isHighlighted()) g.setTooltipForNextFrame(font, getMessage(), g.mouseX(), g.mouseY());
         }
     }
 }

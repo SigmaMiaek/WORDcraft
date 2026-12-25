@@ -167,7 +167,7 @@ final class SettingsScreen extends WordcraftScreen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor g) {
         boolean ele = loaded && app.isEle10();
         backdrop(g, preferences ? "Ustawienia nauki" : ele ? "ELE.10 · Montaż i uruchamianie systemów OZE" : "Kategoria B · Teoria prawa jazdy");
         int area = Math.min(520, width - 24);
@@ -188,6 +188,6 @@ final class SettingsScreen extends WordcraftScreen {
             g.text(font, state, left + 33, y + 32, ready ? MINT : AMBER, false);
             g.text(font, font.plainSubstrByWidth(detail, area - 40), left + 33, y + 45, MUTED, false);
         }
-        super.extractRenderState(g, mx, my, delta);
+        super.extractRenderState(g);
     }
 }

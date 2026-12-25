@@ -4,9 +4,9 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -81,7 +81,7 @@ abstract class WordcraftScreen extends Screen {
         }
 
         Identifier texture = Identifier.withDefaultNamespace("textures/" + path + ".png");
-        g.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0.0F, 0.0F, 16, 16, 16, 16);
+        g.blit(GuiPipeline.TEXTURED, texture, x, y, 0.0F, 0.0F, 16, 16, 16, 16);
     }
 
     protected void section(GuiGraphicsExtractor g, String label, int x, int y, int w) {
@@ -181,9 +181,9 @@ abstract class WordcraftScreen extends Screen {
         }
 
         @Override
-        protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
+        protected void extractContents(GuiGraphicsExtractor g) {
             Font font = Minecraft.getInstance().font;
-            boolean hovered = this.isHoveredOrFocused();
+            boolean hovered = this.isHighlighted();
 
             int accent = switch (this.tone) {
                 case PRIMARY, SELECTED -> -9117498;
@@ -237,7 +237,7 @@ abstract class WordcraftScreen extends Screen {
             int tx = this.icon != null && w >= 95 ? start : x + (w - font.width(label)) / 2;
             g.text(font, label, tx, y + (h - 9) / 2, this.active ? -1182209 : -8875869, false);
             if (hovered && this.active && font.width(full) > remaining) {
-                g.setTooltipForNextFrame(font, this.getMessage(), mx, my);
+                g.setTooltipForNextFrame(font, this.getMessage(), g.mouseX(), g.mouseY());
             }
         }
     }

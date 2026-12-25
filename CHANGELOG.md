@@ -1,5 +1,14 @@
 # WORDcraft 1.7.0
 
+## Minecraft 26.4.1 port
+
+- Added a Fabric build for Minecraft 26.4.1 with Fabric Loader 0.20.1, Fabric API 0.170.1+26.4.1 and Java 25.
+- Updated both exam interfaces, the download overlay, folder shortcuts and image and video playback for the new game APIs.
+- Migrated the K and J shortcuts and ELE.10 answer keys to the new input system. Num Lock and Caps Lock can stay on during exams.
+- Included the category B HTTPS compatibility fixes and detailed download reports from the Minecraft 1.21.1 edition.
+
+## Study modes
+
 - Choose between category B driving theory and ELE.10 renewable energy theory in the WORDcraft menu.
 - Practise offline with 160 original Polish ELE.10 questions and explanations across seven curriculum units. The exercise set is independent of the official CKE exam papers.
 - Take a 40-question, 60-minute written mock exam. Each task has four options and one correct answer. A score of 20 out of 40 passes the written mock exam.

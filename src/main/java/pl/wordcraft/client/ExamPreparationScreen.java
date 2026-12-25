@@ -34,7 +34,7 @@ final class ExamPreparationScreen extends WordcraftScreen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor g) {
         this.backdrop(g, "Przygotowuję pierwsze pytanie");
         int area = Math.min(500, this.width - 28);
         int left = (this.width - area) / 2;
@@ -53,7 +53,7 @@ final class ExamPreparationScreen extends WordcraftScreen {
         g.enableScissor(left + 9, y, left + area - 9, this.height - 38);
         this.paragraph(g, this.app.mediaStatus(), left + 10, y, area - 20, -5653041);
         g.disableScissor();
-        super.extractRenderState(g, mx, my, delta);
+        super.extractRenderState(g);
     }
 
     @Override

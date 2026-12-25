@@ -32,7 +32,7 @@ final class TextScreen extends WordcraftScreen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor g) {
         this.backdrop(g, "Przewijanie: kółko myszy lub strzałki");
         this.card(g, 12, 44, this.width - 42, this.height - 84);
         g.enableScissor(18, 48, this.width - 35, this.height - 40);
@@ -46,6 +46,6 @@ final class TextScreen extends WordcraftScreen {
 
         g.disableScissor();
         this.scrollBar(g, this.height - 36);
-        super.extractRenderState(g, mx, my, delta);
+        super.extractRenderState(g);
     }
 }

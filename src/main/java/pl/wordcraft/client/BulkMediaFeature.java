@@ -1,5 +1,6 @@
 package pl.wordcraft.client;
 
+import com.mojang.blaze3d.Blaze3D;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -9,7 +10,6 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Util;
 import pl.wordcraft.core.*;
 
 public final class BulkMediaFeature {
@@ -37,7 +37,7 @@ public final class BulkMediaFeature {
         manager(app);
         if (registered) return;
         registered = true;
-        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("wordcraft", "bulk_download"), (graphics, delta) -> render(graphics));
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("wordcraft", "bulk_download"), BulkMediaFeature::render);
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
             if (downloader != null) downloader.close();
             BulkTransfers.attach(null);
@@ -55,7 +55,7 @@ public final class BulkMediaFeature {
             try {
                 Path path = folder(app);
                 Files.createDirectories(path);
-                Util.getPlatform().openPath(path);
+                Blaze3D.openPath(path);
             } catch (IOException | RuntimeException error) {
                 Minecraft.getInstance().execute(() -> app.message(parent, "Nie można otworzyć folderu materiałów: " + folder(app)));
             }

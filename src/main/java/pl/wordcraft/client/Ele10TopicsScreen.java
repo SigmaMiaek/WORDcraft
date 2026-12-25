@@ -35,8 +35,8 @@ final class Ele10TopicsScreen extends WordcraftScreen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor g) {
         backdrop(g, "Przećwiczone · na egzaminie wszystkie działy");
-        super.extractRenderState(g, mx, my, delta);
+        super.extractRenderState(g);
     }
 }

@@ -222,7 +222,7 @@ final class StatsScreen extends WordcraftScreen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor g) {
         String percent = String.format(Locale.forLanguageTag("pl-PL"), "%.1f%%", this.app.stats().correctPercent());
         this.backdrop(g, "Rozwiązano: " + this.app.stats().solvedCount() + " · poprawne: " + percent);
         int area = Math.min(600, this.width - 24);
@@ -256,7 +256,7 @@ final class StatsScreen extends WordcraftScreen {
 
         String label = "Strona " + (this.page + 1) + "/" + this.pageCount();
         g.text(this.font, label, this.width / 2 - this.font.width(label) / 2, this.height - 47, -5653041, false);
-        super.extractRenderState(g, mx, my, delta);
+        super.extractRenderState(g);
     }
 
     @Override

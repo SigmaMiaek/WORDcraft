@@ -2,6 +2,8 @@
 
 A client-side Fabric mod for practising category B driving theory and the written ELE.10 renewable energy exam in Polish while playing Minecraft.
 
+This branch (`mc-26.4.1`) targets **Minecraft 26.4.1** with Fabric and Java 25. For the other builds, see [Minecraft 26.2](https://github.com/SigmaMiaek/WORDcraft/tree/main) and [Minecraft 1.21.1](https://github.com/SigmaMiaek/WORDcraft/tree/mc-1.21.1).
+
 Author: **Miaek** · Version: **1.7.0** · Mod code: **MIT**
 
 The project builds on the recovered sources of WORDcraft 1.6.0. It combines code recovered from that release with preserved sources of its fixes. The original development project and some comments and local variable names were unavailable. See [RECOVERY.md](RECOVERY.md).
@@ -37,16 +39,22 @@ The original driving history remains in `config/wordcraft/progress.json`. ELE.10
 
 ## Requirements
 
-- Minecraft **26.2**
-- Fabric Loader **0.19.5 or later**
-- Fabric API **0.161.0+26.2**
+- Minecraft **26.4.1**
+- Fabric Loader **0.20.1 or later**
+- Fabric API **0.170.1+26.4.1**
 - **JDK 25** to build; Java 25 or later to run
 
 Supported native bundles: Linux x86-64, Windows x86-64, macOS x86-64 and macOS ARM64.
 
+## Installation
+
+With Minecraft closed, put `wordcraft-1.7.0-mc26.4.1.jar` in the Fabric 26.4.1 profile's `mods` directory alongside Fabric API. Keep only one active WORDcraft JAR in the profile. Existing category B files stay in `config/wordcraft`. Choose **WORDcraft** on the title screen or press **K** while playing to switch to ELE.10.
+
+ELE.10 works entirely offline. Category B can import local files or download the official catalogue and media over HTTPS. This build includes the Windows trust store and [Certum compatibility changes](src/main/resources/META-INF/wordcraft-certificates/README.txt) from the 1.21.1 port. The mod leaves explicit JVM trust store settings in effect.
+
 ## Build
 
-Install a full JDK 25 and point `JAVA_HOME` to it. A Java runtime without the compiler is insufficient. Gradle is downloaded by the wrapper; no separate Gradle installation is required.
+Install a full JDK 25 and point `JAVA_HOME` to it. The wrapper downloads Gradle 9.8.0 and verifies its checksum.
 
 ```sh
 ./gradlew build
@@ -56,8 +64,8 @@ On Windows, use `gradlew.bat build`. The first build needs an internet connectio
 
 Outputs:
 
-- `build/libs/wordcraft-1.7.0.jar` — installable mod, including the supported native media libraries.
-- `build/libs/wordcraft-1.7.0-sources.jar` — mod Java sources and resources.
+- `build/libs/wordcraft-1.7.0-mc26.4.1.jar` — installable mod, including the supported native media libraries.
+- `build/libs/wordcraft-1.7.0-mc26.4.1-sources.jar` — mod Java sources and resources.
 
 The build filters unused command-line programs from the nested media bundles and compresses the archives. The JNI libraries and third-party notices are retained.
 
@@ -70,6 +78,8 @@ The build filters unused command-line programs from the nested media bundles and
 ```
 
 Tests cover the offline ELE.10 question bank, scoring thresholds, navigation, timeout, topic sampling, four-option layout and separate progress files. Driving tests use synthetic local fixtures and a local HTTP server. They cover early video answers, replacement questions, HTTP range downloads, bulk progress, pause/resume, UI method linkage, XLSX import, saved progress recovery and scheduling. UI linkage checks run without opening a game window; they do not replace a visual in-game test.
+
+The Windows tests use local HTTPS fixtures and the native trust stores. To check the live gov.pl endpoints on Windows, set `WORDCRAFT_ONLINE_TESTS=true` before running `gradlew.bat test --rerun-tasks`. This check sends a one-byte range request for each file.
 
 The default keys are **K** for settings and **J** for a question. They can be changed in Minecraft controls. Preferences and learning progress are stored under the game's `config/wordcraft` directory.
 

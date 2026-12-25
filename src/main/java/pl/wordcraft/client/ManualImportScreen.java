@@ -73,7 +73,7 @@ final class ManualImportScreen extends WordcraftScreen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor g) {
         this.backdrop(g, "Opcjonalne — tryb automatyczny nie wymaga tych pól");
         int area = Math.min(480, this.width - 24);
         int left = (this.width - area) / 2;
@@ -83,6 +83,6 @@ final class ManualImportScreen extends WordcraftScreen {
         g.enableScissor(left, 179, left + area, this.height - 35);
         this.paragraph(g, this.app.status(), left, 179, area, -9117498);
         g.disableScissor();
-        super.extractRenderState(g, mx, my, delta);
+        super.extractRenderState(g);
     }
 }

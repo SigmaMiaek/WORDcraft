@@ -377,7 +377,7 @@ public final class QuestionScreen extends WordcraftScreen implements StudyScreen
             }
 
             for (QuestionScreen.AnswerCard answerCard : this.answerCards) {
-                answerCard.visible = this.exam == null || this.exam.canAnswer();
+                answerCard.setVisible(this.exam == null || this.exam.canAnswer());
                 answerCard.active = this.canAnswer();
             }
 
@@ -462,7 +462,7 @@ public final class QuestionScreen extends WordcraftScreen implements StudyScreen
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor g) {
         if (this.player != null) {
             this.texture.update(this.player.pollFrame());
         }
@@ -470,7 +470,7 @@ public final class QuestionScreen extends WordcraftScreen implements StudyScreen
         if (!this.question.basic()) {
             this.renderAbc(g);
             this.renderFooter(g);
-            super.extractRenderState(g, mx, my, delta);
+            super.extractRenderState(g);
         } else {
             this.backdrop(g, this.subtitle());
             int bottom = this.height - 78;
@@ -539,7 +539,7 @@ public final class QuestionScreen extends WordcraftScreen implements StudyScreen
             g.disableScissor();
             this.scrollBar(g, bottom);
             this.renderFooter(g);
-            super.extractRenderState(g, mx, my, delta);
+            super.extractRenderState(g);
         }
     }
 
@@ -863,14 +863,14 @@ public final class QuestionScreen extends WordcraftScreen implements StudyScreen
         }
 
         @Override
-        protected void extractContents(GuiGraphicsExtractor g, int mx, int my, float delta) {
+        protected void extractContents(GuiGraphicsExtractor g) {
             boolean correct = QuestionScreen.this.submitted && this.index == QuestionScreen.this.correctAnswerIndex();
             boolean wrong = QuestionScreen.this.submitted && this.index == QuestionScreen.this.selected && !correct;
             boolean chosen = this.index == QuestionScreen.this.selected;
             int accent = correct ? -9117498 : (wrong ? -1009005 : (chosen ? -7487489 : -13547171));
             int background = correct
                 ? -14529472
-                : (wrong ? -11916236 : (chosen ? -13940890 : (this.isHoveredOrFocused() && this.active ? -14336941 : -15194054)));
+                : (wrong ? -11916236 : (chosen ? -13940890 : (this.isHighlighted() && this.active ? -14336941 : -15194054)));
             g.fill(this.getX(), this.getY() + 2, this.getX() + this.getWidth(), this.getY() + this.getHeight() + 2, 1426063360);
             g.fill(this.getX(), this.getY(), this.getX() + this.getWidth(), this.getY() + this.getHeight(), background);
             g.outline(this.getX(), this.getY(), this.getWidth(), this.getHeight(), accent);
@@ -894,8 +894,8 @@ public final class QuestionScreen extends WordcraftScreen implements StudyScreen
                 correct ? -9117498 : (wrong ? -17731 : -1182209)
             );
             g.disableScissor();
-            if (!QuestionScreen.this.abcLayout.fullTextFits() && this.isHoveredOrFocused()) {
-                g.setTooltipForNextFrame(QuestionScreen.this.font, this.getMessage(), mx, my);
+            if (!QuestionScreen.this.abcLayout.fullTextFits() && this.isHighlighted()) {
+                g.setTooltipForNextFrame(QuestionScreen.this.font, this.getMessage(), g.mouseX(), g.mouseY());
             }
         }
     }

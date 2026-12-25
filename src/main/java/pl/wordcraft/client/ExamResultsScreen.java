@@ -78,7 +78,7 @@ final class ExamResultsScreen extends WordcraftScreen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor g) {
         this.backdrop(g, "Wynik zapisany · podgląd nie zmienia postępów");
         int area = Math.min(500, this.width - 24);
         int left = (this.width - area) / 2;
@@ -109,7 +109,7 @@ final class ExamResultsScreen extends WordcraftScreen {
             seconds / 60L + ":" + String.format(Locale.ROOT, "%02d", seconds % 60L),
             -7487489
         );
-        super.extractRenderState(g, mx, my, delta);
+        super.extractRenderState(g);
     }
 
     private void metric(GuiGraphicsExtractor g, int x, int y, int w, String label, String value, int color) {

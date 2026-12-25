@@ -46,7 +46,7 @@ final class ExamIntroScreen extends WordcraftScreen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor g) {
         this.backdrop(g, app.isEle10() ? "40 zadań · A–D · próg 20/40 · 60 minut" : "Kat. B · 32 pytania · próg 68/74 · 25 minut");
         List<String> rules = app.isEle10() ? ELE_RULES : RULES;
         g.enableScissor(10, 42, this.width - 28, this.height - 38);
@@ -86,6 +86,6 @@ final class ExamIntroScreen extends WordcraftScreen {
         this.contentHeight = y + this.scroll - 42;
         g.disableScissor();
         this.scrollBar(g, this.height - 38);
-        super.extractRenderState(g, mx, my, delta);
+        super.extractRenderState(g);
     }
 }
