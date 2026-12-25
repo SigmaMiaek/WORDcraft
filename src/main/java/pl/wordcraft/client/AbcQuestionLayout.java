@@ -15,13 +15,14 @@ public final class AbcQuestionLayout {
     ) {
         Objects.requireNonNull(prompt);
         Objects.requireNonNull(metrics);
-        if (answers.size() == 3 && lineHeight >= 1) {
+        int count = answers.size();
+        if ((count == 3 || count == 4) && lineHeight >= 1) {
             Map<AbcQuestionLayout.MeasureKey, Integer> measurements = new HashMap<>();
             AbcQuestionLayout.TextMetrics measured = (text, textWidth) -> measurements.computeIfAbsent(
                 new AbcQuestionLayout.MeasureKey(text, textWidth), key -> metrics.lineCount(key.text(), key.width())
             );
             int outerWidth = Math.max(1, width - 28);
-            int bodyBottom = height - 80;
+            int bodyBottom = height - (count == 4 ? 58 : 80);
             AbcQuestionLayout.Box feedbackBox = new AbcQuestionLayout.Box(14, height - 72, outerWidth, feedback ? 18 : 0);
             AbcQuestionLayout.Candidate best = null;
 
@@ -39,12 +40,12 @@ public final class AbcQuestionLayout {
                             for (int percent = 40; percent <= 70; percent += 5) {
                                 int answerWidth = hasMedia ? Math.min(outerWidth * percent / 100, outerWidth - 96) : outerWidth;
                                 if (answerWidth > 30) {
-                                    int[] lineCounts = new int[3];
-                                    int[] heights = new int[3];
+                                    int[] lineCounts = new int[count];
+                                    int[] heights = new int[count];
                                     int gap = padding == 6 ? 4 : 2;
-                                    int required = gap * 2;
+                                    int required = gap * (count - 1);
 
-                                    for (int i = 0; i < 3; i++) {
+                                    for (int i = 0; i < count; i++) {
                                         lineCounts[i] = lines(measured, answers.get(i), answerWidth - 30, answerScale);
                                         heights[i] = pixels(lineCounts[i], lineHeight, answerScale) + padding * 2;
                                         required += heights[i];
@@ -54,10 +55,10 @@ public final class AbcQuestionLayout {
                                         int answerX = 14 + outerWidth - answerWidth;
                                         int extra = bodyHeight - required;
                                         int y = bodyTop;
-                                        List<AbcQuestionLayout.Answer> fitted = new ArrayList<>(3);
+                                        List<AbcQuestionLayout.Answer> fitted = new ArrayList<>(count);
 
-                                        for (int i = 0; i < 3; i++) {
-                                            int cardHeight = heights[i] + extra / 3 + (i < extra % 3 ? 1 : 0);
+                                        for (int i = 0; i < count; i++) {
+                                            int cardHeight = heights[i] + extra / count + (i < extra % count ? 1 : 0);
                                             fitted.add(
                                                 new AbcQuestionLayout.Answer(
                                                     new AbcQuestionLayout.Box(answerX, y, answerWidth, cardHeight), answerScale, lineCounts[i], padding
@@ -103,11 +104,11 @@ public final class AbcQuestionLayout {
             int bodyHeight = Math.max(0, bodyBottom - bodyTop);
             int answerWidth = hasMedia ? Math.max(31, outerWidth - 96) : outerWidth;
             int answerX = 14 + outerWidth - answerWidth;
-            List<AbcQuestionLayout.Answer> fitted = new ArrayList<>(3);
+            List<AbcQuestionLayout.Answer> fitted = new ArrayList<>(count);
 
-            for (int i = 0; i < 3; i++) {
-                int y = bodyTop + bodyHeight * i / 3;
-                int end = bodyTop + bodyHeight * (i + 1) / 3;
+            for (int i = 0; i < count; i++) {
+                int y = bodyTop + bodyHeight * i / count;
+                int end = bodyTop + bodyHeight * (i + 1) / count;
                 fitted.add(
                     new AbcQuestionLayout.Answer(
                         new AbcQuestionLayout.Box(answerX, y, answerWidth, Math.max(0, end - y - 2)),
@@ -122,7 +123,7 @@ public final class AbcQuestionLayout {
                 promptBox, 0.7F, new AbcQuestionLayout.Box(14, bodyTop, hasMedia ? Math.max(0, answerX - 22) : 0, bodyHeight), fitted, feedbackBox, false
             );
         } else {
-            throw new IllegalArgumentException("Three answers and a positive line height are required.");
+            throw new IllegalArgumentException("Three or four answers and a positive line height are required.");
         }
     }
 

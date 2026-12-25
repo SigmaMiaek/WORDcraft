@@ -1,3 +1,13 @@
+# WORDcraft 1.7.0
+
+- Choose between category B driving theory and ELE.10 renewable energy theory in the WORDcraft menu.
+- Practise offline with 160 original Polish ELE.10 questions and explanations across seven curriculum units. The exercise set is independent of the official CKE exam papers.
+- Take a 40-question, 60-minute written mock exam. Each task has four options and one correct answer. A score of 20 out of 40 passes the written mock exam.
+- Change or clear answers, flag tasks, jump to any question and find the first unanswered task before handing in the test.
+- Use A–D or 1–4 to select an answer and the left and right arrow keys to navigate the exam.
+- Filter practice by topic, use manual questions or automatic three-question sessions, and review mistakes after each attempt.
+- Keep exam history, mistakes and review lists separate for each subject. Existing category B progress stays in its original file.
+
 # WORDcraft 1.6.0
 
 ## Windows HTTPS compatibility fix

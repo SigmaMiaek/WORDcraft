@@ -3,7 +3,7 @@
   "id": "wordcraft",
   "version": "${version}",
   "name": "WORDcraft",
-  "description": "Nauka teorii prawa jazdy kat. B z lokalnie importowaną bazą Ministerstwa Infrastruktury.",
+  "description": "Prawo jazdy kat. B oraz ELE.10 (OZE) w grze. Pytania, próbne egzaminy, omówienia i powtórki.",
   "authors": [
     "Miaek"
   ],

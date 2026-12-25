@@ -64,7 +64,7 @@ final class ExamReviewScreen extends WordcraftScreen {
     private void open(ExamSession.AnswerResult answer) {
         Optional<Question> question = this.app.questionById(answer.questionId());
         if (question.isPresent()) {
-            this.minecraft.setScreen(QuestionScreen.review(this.app, this, question.get(), answer));
+            this.minecraft.setScreen(StudyScreen.review(this.app, this, question.get(), answer));
         } else {
             this.app.message(this, "Tego pytania nie ma w bieżącej bazie. Zachowano identyfikator i wynik odpowiedzi.");
         }
@@ -78,7 +78,7 @@ final class ExamReviewScreen extends WordcraftScreen {
     public void render(GuiGraphics g, int mx, int my, float delta) {
         this.backdrop(
             g,
-            this.errorsOnly ? "Wybierz pytanie, aby zobaczyć swoją odpowiedź i wyjaśnienie" : "Kolejność z egzaminu · wybierz pytanie, aby zobaczyć szczegóły"
+            this.errorsOnly ? "Wybierz pytanie, aby zobaczyć omówienie" : "Pytania w kolejności z egzaminu"
         );
         int area = Math.min(660, this.width - 24);
         int left = (this.width - area) / 2;
@@ -94,10 +94,13 @@ final class ExamReviewScreen extends WordcraftScreen {
             g.fill(left + 1, y + 1, left + 3, y + 49 - 6, accent);
             int textWidth = Math.max(40, area - 83);
             String status = !answer.presented()
-                ? "Nieprzedstawione"
+                ? (app.isEle10() ? "Pominięte" : "Nieprzedstawione")
                 : (answer.correct() ? "Poprawnie" : (answer.selectedIndex() < 0 ? "Brak odpowiedzi" : "Błędnie"));
             String heading = entry.number() + ". #" + answer.questionId() + " · " + status;
             String summary = question == null ? "Pytanie niedostępne w bieżącej bazie" : question.text();
+            if (font.width(summary) > textWidth - 4) {
+                summary = font.plainSubstrByWidth(summary, textWidth - 4 - font.width("…")) + "…";
+            }
             String choices = answer.presented()
                 ? "Twoja: " + answerLabel(question, answer.selectedIndex()) + " · poprawna: " + answerLabel(question, answer.correctIndex())
                 : "Nie zaliczono tego pytania do błędów.";
@@ -122,10 +125,8 @@ final class ExamReviewScreen extends WordcraftScreen {
     private static String answerLabel(Question question, int index) {
         if (index < 0) {
             return "brak";
-        } else if (question != null && question.basic()) {
-            return index == 0 ? "TAK" : "NIE";
         } else {
-            return index < 3 ? Character.toString((char)(65 + index)) : Integer.toString(index + 1);
+            return question == null ? "nr " + (index + 1) : question.answerLabel(index);
         }
     }
 

@@ -16,20 +16,24 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Supplier;
+import pl.wordcraft.core.WordcraftConfig.Subject;
 
 public final class ProgressStore {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
     private final Path directory;
     private WordcraftConfig config = new WordcraftConfig();
-    private LearningStats stats = new LearningStats();
+    private final EnumMap<Subject, LearningStats> progress = new EnumMap<>(Subject.class);
+    private final EnumMap<Subject, String> saved = new EnumMap<>(Subject.class);
     private final List<String> warnings = new ArrayList<>();
 
     public ProgressStore(Path directory) {
         this.directory = Objects.requireNonNull(directory);
+        for (Subject subject : Subject.values()) progress.put(subject, new LearningStats());
     }
 
     public WordcraftConfig config() {
@@ -37,7 +41,7 @@ public final class ProgressStore {
     }
 
     public LearningStats stats() {
-        return this.stats;
+        return progress.get(config.subject);
     }
 
     public List<String> warnings() {
@@ -48,22 +52,33 @@ public final class ProgressStore {
         Files.createDirectories(this.directory);
         this.warnings.clear();
         this.config = this.readRecovering("config.json", WordcraftConfig.class, WordcraftConfig::new);
-        this.stats = this.readRecovering("progress.json", LearningStats.class, LearningStats::new);
         this.config.normalize();
-        this.stats.normalize();
+        for (Subject subject : Subject.values()) {
+            LearningStats stats = readRecovering(subject.progressFile, LearningStats.class, LearningStats::new);
+            stats.normalize();
+            progress.put(subject, stats);
+            saved.put(subject, GSON.toJson(stats));
+        }
     }
 
     public synchronized void save() throws IOException {
         Files.createDirectories(this.directory);
         this.config.normalize();
-        String progressJson;
-        synchronized (this.stats) {
-            this.stats.normalize();
-            progressJson = GSON.toJson(this.stats);
-        }
-
         writeAtomic(this.directory.resolve("config.json"), GSON.toJson(this.config), WordcraftConfig.class, true);
-        writeAtomic(this.directory.resolve("progress.json"), progressJson, LearningStats.class, true);
+        // The player can change subjects before a queued save runs. Flush dirty
+        // histories independently without rotating the other subject's backup.
+        for (Subject subject : Subject.values()) {
+            LearningStats stats = progress.get(subject);
+            String json;
+            synchronized (stats) {
+                stats.normalize();
+                json = GSON.toJson(stats);
+            }
+            if (!json.equals(saved.get(subject))) {
+                writeAtomic(directory.resolve(subject.progressFile), json, LearningStats.class, true);
+                saved.put(subject, json);
+            }
+        }
     }
 
     private <T> T readRecovering(String name, Class<T> type, Supplier<T> defaults) throws IOException {
